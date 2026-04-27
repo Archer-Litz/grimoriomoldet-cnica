@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torre dos Grimórios - Gerador de Magias</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&family=JetBrains+Mono&display=swap');
+
+        :root {
+            --primary: #10b981; /* Verde Padrão Trevo */
+            --bg: #09090b;
+            --panel: #14141b;
+            --accent-glow: rgba(16, 185, 129, 0.15);
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: #e4e4e7;
+            background-image: radial-gradient(circle at 50% -20%, var(--accent-glow), transparent 70%);
+        }
+
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-track { background: #18181b; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #3f3f46; border-radius: 10px; }
+
+        .theme-card { transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); border: 2px solid transparent; cursor: pointer; }
+        .theme-card.active { border-color: var(--primary); transform: translateY(-4px); box-shadow: 0 10px 20px -5px var(--accent-glow); }
+
+        .input-field {
+            background: #1c1c24;
+            border: 1px solid #3f3f46;
+            transition: 0.2s;
+            outline: none;
+        }
+        .input-field:focus { border-color: var(--primary); box-shadow: 0 0 0 2px var(--accent-glow); }
+
+        /* Temas Dinâmicos (Black Clover) */
+        .theme-asta { --primary: #dc2626; --accent-glow: rgba(220, 38, 38, 0.3); } /* Anti-Magia / Vermelho e Preto */
+        .theme-yuno { --primary: #10b981; --accent-glow: rgba(16, 185, 129, 0.3); } /* Vento / Verde */
+        .theme-noelle { --primary: #3b82f6; --accent-glow: rgba(59, 130, 246, 0.3); } /* Água / Azul */
+        .theme-yami { --primary: #8b5cf6; --accent-glow: rgba(139, 92, 246, 0.3); } /* Escuridão / Roxo */
+        .theme-licht { --primary: #f59e0b; --accent-glow: rgba(245, 158, 11, 0.3); } /* Luz / Dourado */
+    </style>
+</head>
+<body class="min-h-screen p-4 theme-yuno" id="main-body">
+
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row gap-6 h-[92vh]">
+        
+        <!-- Configurações -->
+        <div class="w-full lg:w-1/2 flex flex-col gap-4 overflow-hidden">
+            <div class="bg-[#14141b] rounded-2xl p-6 border border-[#27272a] shadow-xl overflow-y-auto custom-scroll">
+                
+                <h1 class="text-2xl font-black uppercase tracking-tighter mb-6 italic">
+                    <i class="fa-solid fa-leaf text-[var(--primary)] mr-2"></i> Torre dos Grimórios
+                </h1>
+
+                <!-- Seleção de Tema -->
+                <label class="text-[10px] font-bold text-zinc-500 uppercase mb-3 block">Ressonância Mágica:</label>
+                <div class="grid grid-cols-5 gap-2 mb-8">
+                    <div onclick="setTheme('asta')" id="t-asta" class="theme-card bg-red-600/20 p-2 rounded-lg text-center" title="Asta (Anti-Magia)"><i class="fa-solid fa-sword text-red-500"></i> A</div>
+                    <div onclick="setTheme('yuno')" id="t-yuno" class="theme-card active bg-green-600/20 p-2 rounded-lg text-center" title="Yuno (Vento)"><i class="fa-solid fa-wind text-green-500"></i> Y</div>
+                    <div onclick="setTheme('noelle')" id="t-noelle" class="theme-card bg-blue-600/20 p-2 rounded-lg text-center" title="Noelle (Água)"><i class="fa-solid fa-water text-blue-500"></i> N</div>
+                    <div onclick="setTheme('yami')" id="t-yami" class="theme-card bg-purple-600/20 p-2 rounded-lg text-center" title="Yami (Escuridão)"><i class="fa-solid fa-moon text-purple-500"></i> Y</div>
+                    <div onclick="setTheme('licht')" id="t-licht" class="theme-card bg-yellow-600/20 p-2 rounded-lg text-center" title="Licht (Luz)"><i class="fa-solid fa-sun text-yellow-500"></i> L</div>
+                </div>
+
+                <!-- Modos e Estilos -->
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div>
+                        <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Tipo de Feitiço</label>
+                        <select id="mode" onchange="renderFields()" class="input-field w-full p-2 rounded-lg text-sm">
+                            <option value="magia">Feitiço Mágico (Comum)</option>
+                            <option value="proibida">Magia Proibida (Mana Negativa)</option>
+                            <option value="suprema">Magia Suprema (Mana Method)</option>
+                            <option value="simples">Ação Simples (Só RP)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Estilo de Formatação</label>
+                        <select id="format" onchange="update()" class="input-field w-full p-2 rounded-lg text-sm">
+                            <option value="original">Original (Clássico Grimório)</option>
+                            <option value="oculto">Oculto (Spoilers ||)</option>
+                            <option value="tatico">Tático (Blocos ` `)</option>
+                            <option value="minimalista">Minimalista (Limpo)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <hr class="border-[#27272a] mb-6">
+
+                <!-- Campos Dinâmicos -->
+                <div id="fields" class="space-y-4">
+                    <!-- Gerado via JS -->
+                </div>
+
+                <!-- Painel de Informações Automáticas -->
+                <div class="mt-6 bg-black/40 p-4 rounded-xl border border-[var(--primary)]/30 text-xs text-zinc-300">
+                    <h4 class="font-bold uppercase text-[var(--primary)] mb-2"><i class="fa-solid fa-book-open"></i> Análise do Grimório</h4>
+                    <div id="auto-info" class="space-y-1">
+                        <!-- Info Gerada -->
+                    </div>
+                </div>
+
+                <!-- Status Físicos e Mana -->
+                <details class="mt-6 border-t border-[#27272a] pt-4">
+                    <summary class="text-xs font-bold uppercase text-zinc-500 cursor-pointer hover:text-white transition">Incluir Status Físicos e Mana Total</summary>
+                    <div class="grid grid-cols-3 gap-3 mt-4">
+                        <div class="col-span-3 bg-black/30 p-3 rounded-lg mb-2">
+                            <label class="text-[10px] text-zinc-400">Mana Total (Seigen)</label>
+                            <input type="number" id="s_total" value="1000" oninput="update()" class="input-field w-full p-2 rounded text-xs">
+                        </div>
+                        <div><label class="text-[10px] text-zinc-500">Força</label><input type="text" id="s_forca" placeholder="0" oninput="update()" class="input-field w-full p-1 rounded text-center text-xs"></div>
+                        <div><label class="text-[10px] text-zinc-500">Velocidade</label><input type="text" id="s_vel" placeholder="0" oninput="update()" class="input-field w-full p-1 rounded text-center text-xs"></div>
+                        <div><label class="text-[10px] text-zinc-500">Resistência</label><input type="text" id="s_res" placeholder="0" oninput="update()" class="input-field w-full p-1 rounded text-center text-xs"></div>
+                        <div><label class="text-[10px] text-zinc-500">Energia</label><input type="text" id="s_ene" placeholder="0" oninput="update()" class="input-field w-full p-1 rounded text-center text-xs"></div>
+                        <div><label class="text-[10px] text-zinc-500">Inteligência</label><input type="text" id="s_int" placeholder="0" oninput="update()" class="input-field w-full p-1 rounded text-center text-xs"></div>
+                        <div><label class="text-[10px] text-zinc-500">Agilidade</label><input type="text" id="s_agi" placeholder="0" oninput="update()" class="input-field w-full p-1 rounded text-center text-xs"></div>
+                        <div><label class="text-[10px] text-zinc-500">Reflexo</label><input type="text" id="s_ref" placeholder="0" oninput="update()" class="input-field w-full p-1 rounded text-center text-xs"></div>
+                    </div>
+                </details>
+            </div>
+        </div>
+
+        <!-- Preview -->
+        <div class="w-full lg:w-1/2 flex flex-col gap-4">
+            <div class="bg-[#14141b] rounded-2xl flex-grow border border-[#27272a] shadow-2xl flex flex-col overflow-hidden relative">
+                <div class="bg-black/40 p-4 border-b border-[#27272a] flex justify-between items-center">
+                    <span class="text-xs font-bold uppercase text-zinc-500 tracking-widest">Resultado do Feitiço</span>
+                    <button onclick="copy()" id="copyBtn" class="bg-[var(--primary)] text-black text-[10px] font-black uppercase px-6 py-2 rounded-full hover:brightness-125 transition active:scale-95 shadow-lg shadow-[var(--accent-glow)]">
+                        Copiar Molde
+                    </button>
+                </div>
+                <textarea id="output" readonly class="w-full h-full p-6 bg-transparent text-zinc-300 font-mono text-xs md:text-sm outline-none resize-none overflow-y-auto custom-scroll leading-relaxed" spellcheck="false"></textarea>
+                
+                <div id="toast" class="absolute bottom-6 left-1/2 -translate-x-1/2 bg-emerald-500 text-black px-6 py-2 rounded-full font-bold text-xs uppercase opacity-0 transition-all pointer-events-none">Feitiço Copiado!</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentTheme = 'yuno';
+
+        const loreData = {
+            trevos: {
+                '3': 'Comum (Esperança, Fé, Amor).',
+                '4': 'Bom agouro/Gênio. +3 slots Básicos/Médios, +1 Avançado, +15 Mana. Acesso a todas as specs.',
+                '5': 'Demônio/Amaldiçoado. Magias mais fortes, requer mana negativa ou pacto.'
+            },
+            especializacoes: {
+                'Ofensiva': '+15% alcance, velocidade e dano (+30% na Maestria V).',
+                'Defensiva': '+15 de resistência (+30 na Maestria V).',
+                'Cura': '+25 de regeneração (+50 na Maestria V). Não recria membros.',
+                'Reforço': '+5 de buff geral (+10 na Maestria V).',
+                'Criação': '+1 Rank (+1 Rank e 25 pontos na Maestria V).',
+                'Debuff': '-10 em efeitos (-15 na Maestria V).',
+                'Comunicação': '+1 Ilha de alcance (+1 Blue inteiro na Maestria V).',
+                'Armadilha': 'Invisível até ativada. Pode contrariar quem tem mais energia (com restrições).',
+                'Restrição': '+2 turnos próprios de duração (+4 na Maestria V).',
+                'Ilusão': 'Engana Haki na Maestria III (Haki/Ki na Maestria V).',
+                'Nenhuma': 'Magia base comum, sem buffs de especialização.'
+            },
+            niveis: {
+                'Básicas': 'Maestria I+',
+                'Médias': 'Maestria III+',
+                'Avançadas': 'Maestria IV+',
+                'Supremas': 'Maestria V+ (Gasta toda a mana, risco de morte)',
+                'Proibidas': 'Maestria IV+ (Usa Mana Negativa, colaterais severos)'
+            },
+            maestriaReq: {
+                'I': 'Todos começam aqui.',
+                'II': 'Nível 10+ | 6 pts de Maestria.',
+                'III': 'Nível 20+ | 25 pts de Maestria (Desbloqueia adaptabilidade básica).',
+                'IV': 'Nível 40+ | 45 pts de Maestria (Magias avançadas, adaptabilidade forte).',
+                'V': 'Nível 60+ | 60 pts de Maestria (Magias supremas).',
+                'Arcano': 'Nível 80+ | 85 pts de Maestria | 150+ Energia (Quebra leis naturais, risco de morte).'
+            }
+        };
+
+        function setTheme(t) {
+            currentTheme = t;
+            document.getElementById('main-body').className = `min-h-screen p-4 theme-${t}`;
+            document.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
+            document.getElementById(`t-${t}`).classList.add('active');
+            update();
+        }
+
+        function renderFields() {
+            const mode = document.getElementById('mode').value;
+            const container = document.getElementById('fields');
+            let html = '';
+
+            if (mode === 'simples') {
+                html = `
+                    <div class="input-group">
+                        <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Narração / Ação</label>
+                        <textarea id="f_narracao" rows="6" oninput="update()" class="input-field w-full p-3 rounded-lg text-sm" placeholder="Escreva a sua ação mágica aqui..."></textarea>
+                    </div>`;
+            } else {
+                html = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Nome do Feitiço</label>
+                            <input type="text" id="f_nome" oninput="update()" value="Santuário Vegetal" class="input-field w-full p-2 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Atributo Mágico</label>
+                            <input type="text" id="f_atributo" oninput="update()" value="Plantas" class="input-field w-full p-2 rounded-lg text-sm" placeholder="Fogo, Água, Espelho, etc.">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Grimório (Trevos)</label>
+                            <select id="f_trevo" onchange="update()" class="input-field w-full p-2 rounded-lg text-sm">
+                                <option value="3">3 Folhas</option>
+                                <option value="4" selected>4 Folhas</option>
+                                <option value="5">5 Folhas (Demônio)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Nível do Feitiço</label>
+                            <select id="f_nivel" onchange="update()" class="input-field w-full p-2 rounded-lg text-sm">
+                                <option value="Básicas" selected>Básico</option>
+                                <option value="Médias">Médio</option>
+                                <option value="Avançadas">Avançado (Ultimate)</option>
+                                <option value="Supremas">Supremo</option>
+                                <option value="Proibidas">Proibido</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Slots Usados</label>
+                            <input type="text" id="f_slots" oninput="update()" value="2/9" class="input-field w-full p-2 rounded-lg text-sm" placeholder="Ex: 2/9">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Especialização</label>
+                            <select id="f_espec" onchange="update()" class="input-field w-full p-2 rounded-lg text-sm">
+                                <option value="Ofensiva">Ofensiva</option>
+                                <option value="Defensiva">Defensiva</option>
+                                <option value="Cura">Cura</option>
+                                <option value="Reforço">Reforço</option>
+                                <option value="Criação" selected>Criação</option>
+                                <option value="Debuff">Debuff</option>
+                                <option value="Restrição">Restrição</option>
+                                <option value="Ilusão">Ilusão</option>
+                                <option value="Armadilha">Armadilha</option>
+                                <option value="Comunicação">Comunicação</option>
+                                <option value="Nenhuma">Nenhuma</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Descrição do Feitiço</label>
+                        <textarea id="f_desc" rows="3" oninput="update()" class="input-field w-full p-2 rounded-lg text-sm">Ao conjurar este feitiço, o corpo do portador é revestido por um invólucro protetor... [\`\`Obs¹: Dura pela extensão do dia.\`\`]</textarea>
+                    </div>`;
+
+                if (mode === 'proibida') {
+                    html += `
+                        <div class="bg-red-900/30 p-3 rounded-lg border border-red-500/30 mt-4">
+                            <label class="text-[10px] font-bold text-red-400 uppercase mb-1 block">Efeito Colateral (Magia Proibida)</label>
+                            <input type="text" id="f_colateral" oninput="update()" value="Perda temporária de visão num dos olhos." class="input-field w-full p-2 rounded-lg text-sm border-red-500/50">
+                        </div>`;
+                }
+
+                html += `
+                    <div class="grid grid-cols-2 gap-4 mt-4">
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Maestria Exigida</label>
+                            <select id="f_maestria" onchange="update()" class="input-field w-full p-2 rounded-lg text-sm">
+                                <option value="I">Maestria I</option>
+                                <option value="II" selected>Maestria II</option>
+                                <option value="III">Maestria III</option>
+                                <option value="IV">Maestria IV</option>
+                                <option value="V">Maestria V</option>
+                                <option value="Arcano">Estágio Arcano</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Energia (Status)</label>
+                            <input type="text" id="f_energia" oninput="update()" value="55" class="input-field w-full p-2 rounded-lg text-sm">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4 mt-4">
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Gasto de Mana (Seigen)</label>
+                            <input type="text" id="f_gasto" oninput="update()" value="100 seigen em sua ativação" class="input-field w-full p-2 rounded-lg text-sm">
+                        </div>
+                        <div>
+                            <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Cooldown</label>
+                            <input type="text" id="f_cooldown" oninput="update()" value="4 turnos próprios" class="input-field w-full p-2 rounded-lg text-sm">
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="text-[10px] font-bold text-zinc-500 uppercase mb-1 block">Imagem (URL)</label>
+                        <input type="text" id="f_img" oninput="update()" value="Anexada." class="input-field w-full p-2 rounded-lg text-sm">
+                    </div>`;
+            }
+
+            container.innerHTML = html;
+            update();
+        }
+
+        function update() {
+            const mode = document.getElementById('mode').value;
+            const format = document.getElementById('format').value;
+            const output = document.getElementById('output');
+            
+            // Dados de Status
+            const s_total = parseInt(document.getElementById('s_total').value) || 0;
+            const f_gasto = document.getElementById('f_gasto')?.value || '0';
+            const f_gasto_num = parseInt(f_gasto) || 0;
+            const seigen_calc = s_total - f_gasto_num;
+
+            const divLine = `——— ——— ——— ——— ——— ——— ——— ——— ——— ——— ——— ———`;
+
+            if (mode === 'simples') {
+                const narracao = document.getElementById('f_narracao')?.value || '';
+                output.value = `> *${narracao}*\n\n***+ Finalizou Turno***\n<@USUARIO>`;
+                document.getElementById('auto-info').innerHTML = "<p>Ação simples não requer análise de grimório.</p>";
+                return;
+            }
+
+            const nome = document.getElementById('f_nome')?.value || '';
+            const atributo = document.getElementById('f_atributo')?.value || '';
+            const nivel = document.getElementById('f_nivel')?.value || 'Básicas';
+            const slots = document.getElementById('f_slots')?.value || '1/1';
+            const espec = document.getElementById('f_espec')?.value || 'Nenhuma';
+            const maestria = document.getElementById('f_maestria')?.value || 'I';
+            const trevo = document.getElementById('f_trevo')?.value || '3';
+            const desc = document.getElementById('f_desc')?.value || '';
+            const energia = document.getElementById('f_energia')?.value || '';
+            const cooldown = document.getElementById('f_cooldown')?.value || '';
+            const img = document.getElementById('f_img')?.value || '';
+            
+            // Tratamento de Variações Textuais
+            const atributoFormatado = `Grimório de ${atributo}`;
+            const trevoFormatado = `${trevo} Folhas`;
+            const s_res = document.getElementById('s_res')?.value || '0';
+
+            // Atualizar Quadro de Análise do Grimório
+            let infoHTML = `
+                <p><b><i class="fa-solid fa-clover"></i> Grimório de ${trevo} Folhas:</b> ${loreData.trevos[trevo]}</p>
+                <p><b><i class="fa-solid fa-wand-magic-sparkles"></i> Buff de Especialização (${espec}):</b> ${loreData.especializacoes[espec]}</p>
+                <p><b><i class="fa-solid fa-layer-group"></i> Nível do Feitiço (${nivel}):</b> ${loreData.niveis[nivel] || ''}</p>
+                <p><b><i class="fa-solid fa-graduation-cap"></i> Regra da Maestria (${maestria}):</b> ${loreData.maestriaReq[maestria]}</p>
+            `;
+            if (trevo === '4' || trevo === '5') {
+                infoHTML += `<p class="text-[var(--primary)] mt-1"><i>Lembrete: Como portador de ${trevo} folhas, tem +15 de Energia Passiva (adicione aos seus status).</i></p>`;
+            }
+            if (maestria === 'Arcano') {
+                infoHTML += `<p class="text-purple-400 mt-1"><i>Atenção: Feitiço Arcano quebra as leis naturais. Requer situação de morte iminente.</i></p>`;
+            }
+            document.getElementById('auto-info').innerHTML = infoHTML;
+
+            // Construir o Texto do Discord
+            let result = ``;
+            let gastoExibir = f_gasto;
+            if (nivel === 'Supremas') gastoExibir = `Toda a Mana restante (Risco de Vida)`;
+
+            let manaCalcStr = (nivel === 'Supremas') ? '0S (Esgotado)' : `${seigen_calc}S`;
+
+            if (format === 'original') {
+                result += `> *▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰*\n> \n`;
+                result += `> *[📖] Molde de Criação de magias para Grimório: [\`\`${nivel} ${slots}\`\`]*\n> \n`;
+                result += `> *▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰*\n> \n`;
+                result += `> *❮❖❯ Nome da Magia: [\`\`${nome}\`\`]*\n> \n`;
+                result += `> *❮❖❯ Descrição da Magia:* ${desc}\n> \n`;
+                
+                if (mode === 'proibida') {
+                    const colateral = document.getElementById('f_colateral')?.value || '';
+                    result += `> *❮❖❯ Consequência Mágica: [\`\`${colateral}\`\`]*\n> \n`;
+                }
+
+                result += `> *❮❖❯ Grimório utilizado: [\`\`${atributoFormatado}\`\`] [\`\`${trevoFormatado}\`\`]*\n> \n`;
+                result += `> *❮❖❯ Tipo de magia: [\`\`${espec}\`\`]*\n> \n`;
+                result += `> *❮❖❯ Status de energia: [\`\`${energia}\`\`]*\n> \n`;
+                result += `> *❮❖❯ Maestria: [\`\`${maestria}\`\`]*\n> \n`;
+                result += `> *❮❖❯ Cooldown da Magia: [\`\`${cooldown}\`\`]*\n> \n`;
+                result += `> *❮❖❯ Gasto: [\`\`${gastoExibir}\`\`]*\n> \n`;
+                result += `> *❮❖❯ Imagem (Opcional): [\`\`${img}\`\`]*\n> \n`;
+
+                // Efeitos Automáticos do Molde
+                result += `> *[ 📖 ] Bônus Grimório de ${trevo} Folhas: ${loreData.especializacoes[espec] || ''}*\n> \n`;
+
+                // Status Físicos (se preenchidos)
+                const s_forca = document.getElementById('s_forca').value;
+                if (s_forca) {
+                    result += `> *${divLine}*\n`;
+                    result += `> *— Inteligência: ${document.getElementById('s_int').value} | Agilidade: ${document.getElementById('s_agi').value}*\n`;
+                    result += `> *— Força: ${s_forca} | Vel: ${document.getElementById('s_vel').value} | Res: ${s_res}*\n`;
+                }
+
+                result += `> *${divLine}*\n`;
+                result += `> *— Mana Total Restante: ${manaCalcStr}*\n> \n`;
+                result += `> *▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰*`;
+
+            } else if (format === 'oculto') {
+                result += `> *▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰*\n> \n`;
+                result += `> *[ 👁️ ] REGISTRO DE GRIMÓRIO CONFIDENCIAL*\n> \n`;
+                result += `> *▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰*\n> \n`;
+                result += `> *❮❖❯ Feitiço: || ${nome} ||*\n> \n`;
+                result += `> *❮❖❯ Afinidade: || Magia de ${atributo} (${espec}) ||*\n> \n`;
+                result += `> *❮❖❯ Natureza Mágica:* \n> _${desc}_\n> \n`;
+                
+                if (mode === 'proibida') {
+                    const colateral = document.getElementById('f_colateral')?.value || '';
+                    result += `> *❮❖❯ Consequência Mágica: || ${colateral} ||*\n> \n`;
+                }
+
+                result += `> *❮❖❯ Gasto de Mana: || ${gastoExibir} ||*\n> \n`;
+                result += `> *❮❖❯ Cooldown: || ${cooldown} ||*\n> \n`;
+                result += `> *— Mana Total Restante: || ${manaCalcStr} ||*\n> \n`;
+                result += `> *▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰*`;
+
+            } else if (format === 'tatico') {
+                result += `\`[ GRIMOIRE ]: LENDO PÁGINA MÁGICA...\`\n\n`;
+                result += `**❮❖❯ Feitiço:** \`${nome}\`\n**❮❖❯ Atributo:** \`${atributo}\` [${espec}]\n\n`;
+                result += `**❮❖❯ Detalhes:**\n> ${desc}\n\n`;
+                
+                if (mode === 'proibida') {
+                    const colateral = document.getElementById('f_colateral')?.value || '';
+                    result += `**❮❖❯ Consequência:** \`${colateral}\`\n\n`;
+                }
+
+                result += `**❮❖❯ Custos:** \`${gastoExibir}\`\n`;
+                result += `**❮❖❯ Cooldown:** \`${cooldown}\`\n`;
+                result += `**❮❖❯ Mana Restante:** \`${manaCalcStr}\`\n`;
+
+            } else if (format === 'minimalista') {
+                result += `[ ${nome} ] - Magia de ${atributo} (${espec})\n`;
+                result += `Descrição: ${desc}\n`;
+                
+                if (mode === 'proibida') {
+                    const colateral = document.getElementById('f_colateral')?.value || '';
+                    result += `Consequência Mágica: ${colateral}\n`;
+                }
+
+                result += `Gasto: ${gastoExibir} | Cooldown: ${cooldown}\n`;
+                result += `Mana Restante: ${manaCalcStr}\n`;
+            }
+
+            output.value = result;
+        }
+
+        function copy() {
+            const out = document.getElementById('output');
+            out.select();
+            document.execCommand('copy');
+            const toast = document.getElementById('toast');
+            toast.style.opacity = '1';
+            setTimeout(() => toast.style.opacity = '0', 2000);
+        }
+
+        // Inicialização
+        renderFields();
+        setTheme('yuno'); // Começa com tema Verde (Trevo/Vento)
+    </script>
+</body>
+</html>
